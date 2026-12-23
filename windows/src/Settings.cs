@@ -15,6 +15,17 @@ namespace TrAI
         public string From { get; set; } = "en";
         public string To { get; set; } = "es";
         public bool AutoUpdate { get; set; } = true;
+        public bool ReadTheirs { get; set; } = true;
+        /// <summary>The language the person reads. When theirs is detected as they type, go by Windows.</summary>
+        [ScriptIgnore] public string Mine
+        {
+            get
+            {
+                if (From != "auto") return From;
+                var c = System.Globalization.CultureInfo.CurrentUICulture; string two = c.TwoLetterISOLanguageName; two = two == "he" ? "iw" : two == "nb" || two == "nn" ? "no" : two == "zh" ? (c.Name.Contains("TW") || c.Name.Contains("HK") || c.Name.Contains("Hant") ? "zh-TW" : "zh-CN") : two;
+                return Language.Find(two) == Language.Auto ? "en" : two;
+            }
+        }
         public bool AsIType { get; set; } = true;
         public int PauseMs { get; set; } = 900;
         public string Engine { get; set; } = "free";
@@ -31,6 +42,7 @@ namespace TrAI
 
         public void Use(string code) { Recent.Remove(code); Recent.Insert(0, code); if (Recent.Count > 5) Recent.RemoveRange(5, Recent.Count - 5); }
 
+        [ScriptIgnore]      // or the plain key would be saved next to the encrypted one
         public string Key
         {
             get { return Unprotect(Engine == "google" ? GoogleKeyProtected : DeepLKeyProtected); }
@@ -49,8 +61,9 @@ namespace TrAI
         public static Settings Load()
         {
             Settings s = null;
-            try { if (File.Exists(PathOf)) s = new JavaScriptSerializer().Deserialize<Settings>(File.ReadAllText(PathOf)); } catch { }
+            string text = ""; try { if (File.Exists(PathOf)) s = new JavaScriptSerializer().Deserialize<Settings>(text = File.ReadAllText(PathOf)); } catch { }
             s = s ?? new Settings();
+            if (System.Text.RegularExpressions.Regex.IsMatch(text, "\"Key\":\"[^\"]")) s.Save();     // versions up to 1.2 saved the key unencrypted: write the file again without it
             return s;
         }
         public void Save()

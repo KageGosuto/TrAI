@@ -42,6 +42,8 @@ public class AppTest {
         type(box + " friend"); wait(1000); assertEquals("«HELLO FRIEND»", box);
         type(box.substring(0, box.length() - 1)); wait(50); assertEquals("backspace brings the words back", "hello friend", box); wait(1500); assertEquals("and leaves them", "hello friend", box); assertEquals("«HELLO FRIEND»", s.bubbleText());
         s.tapBubble(); wait(50); assertEquals("«HELLO FRIEND»", box); type(""); assertNull("sent", s.bubbleText()); type("next"); wait(1000); assertEquals("«NEXT»", box);
+        s.node.setText(""); AccessibilityEvent e = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED); e.setPackageName("com.discord"); s.onAccessibilityEvent(e); assertEquals("an app that empties the box itself", "", s.msg.source); assertNull(s.bubbleText());
+        type("two"); wait(1000); assertEquals("«TWO»", box); assertEquals("two", s.msg.source); assertFalse(s.msg.mixed);
     }
     // ---- updates ----
     java.security.KeyPair key(int n) throws Exception { java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("RSA"); g.initialize(2048); return g.generateKeyPair(); }
@@ -72,6 +74,33 @@ public class AppTest {
         assertEquals("Version 1.3.0 is ready.", offer(manifest(k, "1.3.0", mine + 1, apk), apk)); p.autoUpdate(false); type("hi"); wait(61000); assertNotNull("off means off", Updater.ready); assertEquals("Version 1.3.0 is ready.", Updater.status); p.autoUpdate(true);
         for (int i = 0; i < 4; i++) { type("hey " + i); wait(20000); } assertEquals("waits while typing", "Version 1.3.0 is ready.", Updater.status); wait(60000); wait(60000); Thread.sleep(300); wait(10); assertNotEquals("installs once quiet", "Version 1.3.0 is ready.", Updater.status);
         Updater.trust = null; Updater.ready = null; Updater.busy = false;
+    }
+    // ---- what they write ----
+    public static class Seeing extends TypeService { AccessibilityNodeInfo screen; @Override public AccessibilityNodeInfo root() { return screen; } }
+    static AccessibilityNodeInfo n(String kind, int l, int t, int r, int b, String text, AccessibilityNodeInfo... kids) {
+        AccessibilityNodeInfo x = AccessibilityNodeInfo.obtain(new View(RuntimeEnvironment.getApplication())); x.setClassName(kind); x.setBoundsInScreen(new Rect(l, t, r, b)); x.setText(text); x.setVisibleToUser(true); x.setPackageName("com.whatsapp"); for (AccessibilityNodeInfo k : kids) Shadows.shadowOf(x).addChild(k); return x; }
+    static AccessibilityNodeInfo row(int i, String text) { int y = 200 + i * 90; return n("android.view.ViewGroup", 0, y, 800, y + 80, null, n("android.widget.TextView", 20, y, 400, y + 40, text), n("android.widget.TextView", 410, y + 4, 480, y + 38, "15:0" + i)); }
+    AccessibilityNodeInfo chat(String pkg, String typed, String... rows) {
+        AccessibilityNodeInfo[] k = new AccessibilityNodeInfo[rows.length]; for (int i = 0; i < k.length; i++) k[i] = row(i, rows[i]); AccessibilityNodeInfo list = n("androidx.recyclerview.widget.RecyclerView", 0, 180, 800, 1180, null, k); list.setScrollable(true);
+        AccessibilityNodeInfo edit = n("android.widget.EditText", 80, 1200, 700, 1290, typed); edit.setEditable(true); AccessibilityNodeInfo r = n("android.widget.FrameLayout", 0, 0, 822, 1782, null, n("android.widget.LinearLayout", 0, 60, 822, 170, null, n("android.widget.TextView", 100, 70, 500, 120, "Lucía")), list, n("android.widget.LinearLayout", 0, 1190, 822, 1300, null, edit, n("android.widget.ImageButton", 710, 1200, 800, 1290, null))); r.setPackageName(pkg); return r;
+    }
+    static void event(TypeService t, String pkg) { AccessibilityEvent e = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED); e.setPackageName(pkg); t.onAccessibilityEvent(e); }
+    @Test public void readsWhatTheyWrite() throws Exception {
+        final java.util.List<String> asked = java.util.Collections.synchronizedList(new java.util.ArrayList<String>()); final boolean[] broken = { false };
+        Translator.net = new Translator.Net() { @Override public String send(String url, String body, String t, String h, String v) throws IOException {
+            if (broken[0]) throw new Translator.Status(429); String q = java.net.URLDecoder.decode(body.substring(2), "UTF-8"); asked.add(q); boolean en = q.startsWith("I "); return "[[[" + org.json.JSONObject.quote(en ? q : "EN " + q) + "]],null,\"" + (en ? "en" : "es") + "\"]"; } };
+        Seeing v = Robolectric.setupService(Seeing.class); v.start(); String w = "com.whatsapp";
+        v.screen = chat(w, "", "muy viejo", "hola", "I speak english", "¿vienes hoy?"); event(v, w); wait(800); assertEquals("They wrote in Spanish|EN hola|hola|EN ¿vienes hoy?|¿vienes hoy?", v.cardText()); assertFalse("only the last few", asked.contains("muy viejo"));
+        View c = v.card(); c.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY), 0); c.layout(0, 0, 780, c.getMeasuredHeight()); shot(c, "a-card");
+        int n = asked.size(); event(v, w); event(v, w); wait(800); assertEquals("nothing new, nothing sent", n, asked.size());
+        v.reader().sent("Voy en camino"); v.screen = chat(w, "", "hola", "I speak english", "¿vienes hoy?", "Voy en camino", "genial"); event(v, w); wait(800); assertFalse("not my own", asked.contains("Voy en camino")); assertTrue(v.cardText().endsWith("EN genial|genial"));
+        v.card().performClick(); assertNull("a tap puts it away", v.cardText()); event(v, w); wait(800); assertNull("and it stays away", v.cardText());
+        broken[0] = true; v.screen = chat(w, "", "genial", "sin red"); event(v, w); wait(800); assertTrue(v.cardText(), v.cardText().contains("busy")); broken[0] = false; wait(22000); assertTrue("tries again by itself", v.cardText().contains("EN sin red"));
+        // elsewhere
+        n = asked.size(); String mail = "com.google.android.gm"; v.screen = chat(mail, "", "correo privado", "otra cosa"); event(v, mail); wait(800); assertEquals("mail is not read", n, asked.size()); assertNull(v.cardText());
+        v.reader().sent("borrado"); event(v, mail); wait(3000); assertEquals("clearing a box is not sending", n, asked.size());
+        String odd = "com.example.game"; v.screen = chat(odd, "", "hola equipo", "vamos", "listo ya"); v.reader().sent("vamos"); event(v, odd); wait(800); assertEquals("sent and shown above: a chat", "They wrote in Spanish|EN hola equipo|hola equipo|EN listo ya|listo ya", v.cardText());
+        p.readTheirs(false); wait(50); assertNull(v.cardText()); n = asked.size(); v.screen = chat(w, "", "apagado uno"); event(v, w); wait(800); assertEquals("switched off", n, asked.size()); p.readTheirs(true); wait(10); p.on(false); wait(10); event(v, w); wait(800); assertEquals("power off", n, asked.size()); p.on(true);
     }
     @Test public void tapMode() throws Exception { p.auto(false); wait(10); type("hello"); wait(1500); assertEquals("hello", box); s.tapBubble(); wait(10); assertEquals("«HELLO»", box); s.tapBubble(); wait(10); assertEquals("hello", box); }
     @Test public void leavesOtherFieldsAlone() throws Exception {

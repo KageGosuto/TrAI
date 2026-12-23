@@ -11,3 +11,5 @@ pass.txt
 keys/
 signing/
 javac.*.args
+android/tests/live/b/
+android/tests/live/shots/

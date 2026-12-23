@@ -23,10 +23,10 @@ import android.widget.TextView;
 import java.util.Locale;
 
 /** Watches the text box being typed in, in any app, and swaps in the translation. Nothing typed is stored or logged. */
-public class TypeService extends AccessibilityService implements SharedPreferences.OnSharedPreferenceChangeListener {
+public class TypeService extends AccessibilityService implements SharedPreferences.OnSharedPreferenceChangeListener, Reader.Host {
     final Msg msg = new Msg();
     private final Handler h = new Handler(Looper.getMainLooper());
-    private Prefs prefs; private AccessibilityNodeInfo node; private String boxId = ""; private int turn; private String ready, readyFor;
+    private Reader reader; private Prefs prefs; AccessibilityNodeInfo node; private String boxId = ""; private int turn; private String ready, readyFor;
     private LinearLayout bubble; private TextView main, hint; private boolean shown; private Runnable onTap; private long typed; private String offered = "";
 
     /** Updates wait until nobody has typed for a moment, because Android restarts TrAI to install one. */
@@ -39,27 +39,36 @@ public class TypeService extends AccessibilityService implements SharedPreferenc
     private final Runnable hide = new Runnable() { @Override public void run() { hideBubble(); } };
 
     @Override protected void onServiceConnected() { start(); }
-    void start() { Lang.load(this); prefs = new Prefs(this); prefs.p.registerOnSharedPreferenceChangeListener(this); listenTo(); h.postDelayed(update, 10000);
+    void start() { Lang.load(this); prefs = new Prefs(this); reader = new Reader(this, prefs); prefs.p.registerOnSharedPreferenceChangeListener(this); listenTo(); h.postDelayed(update, 10000);
         Updater.needsTap = new Runnable() { @Override public void run() {
             show("TrAI " + Updater.ready.version + " is ready", "Tap to install", false, false, new Runnable() { @Override public void run() { hideBubble(); Updater.install(TypeService.this, true); } }); h.postDelayed(hide, 15000); } };
     }
-    @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("checked".equals(k) || "update".equals(k)) return; reset(); if (k == null || k.equals("on")) listenTo(); }
+    @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("checked".equals(k) || "update".equals(k)) return; reset(); reader.stop(); if (k == null || k.equals("on")) listenTo(); }
 
     /** While TrAI is off, Android stops telling us about every other app, so nothing typed reaches TrAI at all. */
     private void listenTo() {
         AccessibilityServiceInfo i = getServiceInfo(); if (i == null) return;
+        i.eventTypes = AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED | AccessibilityEvent.TYPE_VIEW_FOCUSED | AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
         i.packageNames = prefs.on() ? null : new String[] { getPackageName() }; setServiceInfo(i);
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (prefs == null || !prefs.on() || e.getPackageName() == null) return;
         String pkg = e.getPackageName().toString(); if (pkg.equals(getPackageName())) return;    // our own window has its own preview
+        if (!pkg.equals("com.android.systemui") && !pkg.equals(keyboard())) reader.changed();
+        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) { emptied(pkg); return; }
         if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { if (!pkg.equals("com.android.systemui") && !pkg.equals(keyboard())) hideBubble(); return; }
         AccessibilityNodeInfo n = e.getSource(); if (n == null) return;
         String id = pkg + "/" + n.getWindowId() + "/" + n.getViewIdResourceName() + "/" + n.hashCode();
         if (!id.equals(boxId)) { reset(); boxId = id; }
         if (e.getEventType() != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED || !translatable(n)) return;
         typed = android.os.SystemClock.uptimeMillis(); node = n; onText(textOf(n));
+    }
+
+    /** Many apps empty the box themselves after sending, and Android does not call that a text change. */
+    private void emptied(String pkg) {
+        if (msg.box.trim().isEmpty() || node == null || node.getPackageName() == null || !pkg.equals(node.getPackageName().toString())) return;
+        if (node.refresh() && textOf(node).trim().isEmpty()) onText("");
     }
 
     private String keyboard() {
@@ -80,9 +89,10 @@ public class TypeService extends AccessibilityService implements SharedPreferenc
     }
 
     private void onText(String t) {
+        String was = msg.box;
         switch (msg.onText(t)) {
             case NONE: return;
-            case CLEARED: turn++; h.removeCallbacks(paused); hideBubble(); return;
+            case CLEARED: if (was.trim().length() > 1) reader.sent(was); turn++; h.removeCallbacks(paused); hideBubble(); return;
             case RESTORE: restore(); return;
             default: turn++; h.removeCallbacks(paused); h.postDelayed(paused, prefs.auto() ? Math.max(300, prefs.pause()) : 300);
         }
@@ -153,9 +163,39 @@ public class TypeService extends AccessibilityService implements SharedPreferenc
         h.removeCallbacks(hide); if (!shown) return; shown = false;
         try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(bubble); } catch (RuntimeException ignored) { }
     }
+
+    // ---- what they wrote ----
+
+    private LinearLayout card; private boolean carded; private final java.util.List<Translator.Heard> theirs = new java.util.ArrayList<Translator.Heard>();
+    private final Runnable putAway = new Runnable() { @Override public void run() { quiet(); } };
+
+    @Override public AccessibilityNodeInfo root() { return getRootInActiveWindow(); }
+    @Override public void heard(java.util.List<Translator.Heard> all, String error, Rect area) {
+        h.removeCallbacks(putAway); if (!carded) theirs.clear(); theirs.addAll(all); while (theirs.size() > 3) theirs.remove(0);
+        int p = Ui.dp(this, 16), m = Ui.dp(this, 12), sw = getResources().getDisplayMetrics().widthPixels, width = Math.min(sw - 2 * m, Ui.dp(this, 480));
+        if (card == null) { card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setBackground(Ui.round(this, Ui.INK, 18, Ui.LINE)); card.setPadding(p, Ui.dp(this, 11), p, Ui.dp(this, 12)); card.setContentDescription(null);
+            card.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { quiet(); } }); }
+        card.removeAllViews(); String from = theirs.isEmpty() ? "" : Lang.find(theirs.get(theirs.size() - 1).from).name; if (from.equals(Lang.AUTO.name)) from = "";
+        card.addView(Ui.text(this, from.isEmpty() ? "They wrote" : "They wrote in " + from, 13, Ui.THEY));
+        for (Translator.Heard x : theirs) {
+            TextView a = Ui.text(this, x.text, 16, Ui.TEXT), b = Ui.text(this, x.original.replace('\n', ' '), 13, Ui.MUTED); a.setMaxLines(6); b.setSingleLine(true); a.setEllipsize(android.text.TextUtils.TruncateAt.END); b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            card.addView(a, Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 0, Ui.dp(this, 7))); card.addView(b);
+        }
+        if (error != null) card.addView(Ui.text(this, error, 14, Ui.BAD));
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(width, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.LEFT; lp.x = (sw - width) / 2; lp.y = Math.max(Ui.dp(this, 40), area.top + Ui.dp(this, 8)); lp.setTitle("TrAI: what they wrote"); WindowManager w = (WindowManager) getSystemService(WINDOW_SERVICE);
+        try { if (carded) w.updateViewLayout(card, lp); else { w.addView(card, lp); carded = true; } } catch (RuntimeException e) { carded = false; }
+        h.postDelayed(putAway, 20000);
+    }
+    @Override public void quiet() { h.removeCallbacks(putAway); if (!carded) return; carded = false; try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(card); } catch (RuntimeException ignored) { } }
+    String cardText() { if (!carded) return null; StringBuilder s = new StringBuilder(); for (int i = 0; i < card.getChildCount(); i++) s.append(i > 0 ? "|" : "").append(((TextView) card.getChildAt(i)).getText()); return s.toString(); }
+    View card() { return card; }
+    Reader reader() { return reader; }
+
     String bubbleText() { return shown ? main.getText().toString() : null; }
     void tapBubble() { bubble.performClick(); }
 
-    @Override public void onInterrupt() { if (prefs != null) reset(); }
-    @Override public void onDestroy() { h.removeCallbacks(update); Updater.needsTap = null; if (prefs != null) { reset(); prefs.p.unregisterOnSharedPreferenceChangeListener(this); } super.onDestroy(); }
+    @Override public void onInterrupt() { if (prefs != null) { reset(); reader.stop(); } }
+    @Override public void onDestroy() { h.removeCallbacks(update); Updater.needsTap = null; if (prefs != null) { reset(); reader.stop(); prefs.p.unregisterOnSharedPreferenceChangeListener(this); } super.onDestroy(); }
 }

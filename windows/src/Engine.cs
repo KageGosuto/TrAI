@@ -54,6 +54,9 @@ namespace TrAI
 
         public event Action<BubbleState> Bubble;   // null hides it. Raised on the engine thread.
         public event Action<string> Problem;
+        public event Action<IntPtr, string, bool> Front;   // window, app, whether TrAI works there
+        public event Action<string> Sent;                  // what went out when Enter was pressed
+        void Sending(string text) { if (text.Trim() != "" && Sent != null) Sent(text); }
 
         public Engine(Settings s, Translator t)
         {
@@ -93,6 +96,7 @@ namespace TrAI
             window = h; app = h == IntPtr.Zero ? "" : Native.AppOf(h);
             uint pid; Native.GetWindowThreadProcessId(h, out pid);
             on = settings.IsOn(app) && pid != ownPid;     // our own window has its own live preview
+            if (Front != null) Front(h, app, on);
             ime = h != IntPtr.Zero && IsIme(Native.LayoutOf(h));
             mods.Clear();
             foreach (int k in new[] { 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0x5B, 0x5C }) if (Native.GetAsyncKeyState(k) < 0) mods.Add(k);
@@ -185,11 +189,11 @@ namespace TrAI
             {
                 if (shift) { if (!token && !command) Typed("\n"); return false; }
                 if (command || token) { bool pick = token; token = false; if (!pick) StartOver(true); return false; }
-                if (sendAnyway) { StartOver(true); return false; }
-                if (ime) { StartOver(true); return false; }
+                if (sendAnyway) { Sending(msg.Box); StartOver(true); return false; }
+                if (ime) { Sending("·"); StartOver(true); return false; }
                 if (leftover && Settings.IsChat(app)) { Resync(); return true; }
                 if (NeedsSwap()) { TranslateThen(l => Native.AddPress(l, VK_RETURN, Native.OwnTag), true); return true; }
-                StartOver(true); return false;
+                Sending(msg.Box); StartOver(true); return false;
             }
             if (vk == VK_BACK)
             {
@@ -371,7 +375,7 @@ namespace TrAI
             });
         }
 
-        void SwapThen(Edit? edit, Action<List<Native.INPUT>> after, bool sends, Action afterwards = null)
+        void SwapThen(Edit? edit, Action<List<Native.INPUT>> after, bool sends, Action afterwards = null, string sending = null)
         {
             int id = holdId;
             WhenModifiersUp(id, async () =>
@@ -382,7 +386,7 @@ namespace TrAI
                     if (edit != null) await Task.Delay(40);   // let the app take in the new text before Enter
                     if (id != holdId) return;
                     var l = new List<Native.INPUT>(); after(l); Native.Send(l);
-                    if (sends) StartOver(true); else { msg.Clear(); Hide(); }
+                    if (sends) { Sending(sending ?? msg.Box); StartOver(true); } else { msg.Clear(); Hide(); }
                 }
                 if (afterwards != null) afterwards();
                 Release(true);
@@ -454,7 +458,7 @@ namespace TrAI
                     text = text.Replace("\r\n", "\n").TrimEnd('\n');
                     Show(new BubbleState { Main = text.Trim(), Mine = true, Busy = true, Hint = "Translating to " + Language.Find(settings.To).Name });
                     string t = await translator.Translate(text, "auto", settings.To, settings.Engine, settings.Key, CancellationToken.None);
-                    if (id == holdId) SwapThen(new Edit(1, t), l => Native.AddPress(l, VK_RETURN, Native.OwnTag), true);
+                    if (id == holdId) SwapThen(new Edit(1, t), l => Native.AddPress(l, VK_RETURN, Native.OwnTag), true, null, t);
                 }
                 catch (Exception e)
                 {

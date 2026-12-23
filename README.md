@@ -1,5 +1,5 @@
 # TrAI chat translator
-Type in your language, and the chat box fills with theirs. A Windows program and an Android app that translate what you write, as you write it, in Discord, web chats and any other text box.
+Type in your language, and the chat box fills with theirs. A Windows program and an Android app that translate what you write, as you write it, in Discord, web chats and any other text box. In chats, they also show what the other person writes in your language.
 
 By **Shaun Rustage**. Open source under the [MIT License](LICENSE): use it and change it freely, all i ask is to give Shaun Rustage(me) credit.
 
@@ -11,7 +11,7 @@ Download from the [latest release](../../releases/latest).
 After that, both apps update themselves. You can turn that off in the app.
 
 ## What leaves your device
-While TrAI is on, what you type in any text box is sent to the translation service you chose. Passwords, web addresses and command windows are skipped. TrAI saves nothing you type. The power button stops it completely.
+While TrAI is on, what you type in any text box is sent to the translation service you chose. In chats, the messages you receive are sent too, so they can be shown in your language. You can switch that part off. Passwords, web addresses and command windows are skipped. TrAI saves none of it. The power button stops it completely.
 
 ## The code
 - `windows/` C# for .NET Framework 4.8, which is part of Windows. Build with `dotnet build -c Release`; test with `tests/build.sh`.

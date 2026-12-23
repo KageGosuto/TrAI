@@ -51,9 +51,9 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.setVerticalScrollBarEnabled(false); sv.setClipToPadding(false); sv.setFitsSystemWindows(true);
         page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setFocusableInTouchMode(true); int m = dp(22);
         int wide = getResources().getDisplayMetrics().widthPixels, side = Math.max(m, (wide - dp(600)) / 2); page.setPadding(side, dp(14), side, dp(36)); sv.addView(page); setContentView(sv);
-        header(); setupCard(); languages(); conversation(); powerButton(); timing(); service(); updates();
+        header(); setupCard(); languages(); conversation(); powerButton(); timing(); reading(); service(); updates();
         add(Ui.heading(this, "What leaves your phone", 20, Ui.TEXT), 32);
-        add(Ui.text(this, "While TrAI is on, what you type in any text box is sent to the service above to be translated. That includes notes and emails, so turn it off for anything private. Passwords, numbers and web addresses are never sent, and TrAI never saves what you type. While it is off, TrAI sees nothing. To find updates, TrAI asks GitHub for the newest version and sends nothing about you.", 15, Ui.MUTED), 8);
+        add(Ui.text(this, "While TrAI is on, what you type in any text box is sent to the service above to be translated. That includes notes and emails, so turn it off for anything private. In chats, the messages you receive are sent too, unless you switch that off above. Passwords, numbers and web addresses are never sent, and TrAI saves none of it. While it is off, TrAI sees nothing. To find updates, TrAI asks GitHub for the newest version and sends nothing about you.", 15, Ui.MUTED), 8);
         add(Ui.text(this, "TrAI by Shaun Rustage. Open source.", 15, Ui.MUTED), 24);
         preview();
     }
@@ -129,6 +129,12 @@ public class MainActivity extends Activity {
         Ui.Segments s = new Ui.Segments(this, new String[] { "While I type", "When I tap" }, prefs.auto() ? 0 : 1, new Ui.Pick() { @Override public void at(int i) { prefs.auto(i == 0); sync(); } }); page.addView(s, Ui.lp(FILL, dp(56), 0, dp(12)));
         pauseRow = new LinearLayout(this); pauseRow.setOrientation(LinearLayout.VERTICAL); pauseRow.addView(Ui.text(this, "After a pause that is", 15, Ui.MUTED)); final int[] ms = { 600, 900, 1600 };
         pauseRow.addView(new Ui.Segments(this, new String[] { "Short", "Medium", "Long" }, prefs.pause() <= 600 ? 0 : prefs.pause() <= 900 ? 1 : 2, new Ui.Pick() { @Override public void at(int i) { prefs.pause(ms[i]); } }), Ui.lp(FILL, dp(56), 0, dp(8))); add(pauseRow, 16);
+    }
+
+    private void reading() {
+        add(Ui.heading(this, "Translate what they write to me", 20, Ui.TEXT), 30);
+        page.addView(new Ui.Segments(this, new String[] { "On", "Off" }, prefs.readTheirs() ? 0 : 1, new Ui.Pick() { @Override public void at(int i) { prefs.readTheirs(i == 0); } }), Ui.lp(FILL, dp(56), 0, dp(12)));
+        add(Ui.text(this, "TrAI works out their language and shows new messages in yours, at the top of the chat. Tap the card to put it away.", 15, Ui.MUTED), 10);
     }
 
     private void service() {

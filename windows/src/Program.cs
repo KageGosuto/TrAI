@@ -25,16 +25,17 @@ namespace TrAI
     sealed class Tray : ApplicationContext
     {
         readonly Updater updater = new Updater(Application.ExecutablePath); readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer { Interval = 15000 }; DateTime nextCheck = DateTime.UtcNow.AddSeconds(10), nextInstall;
-        readonly Settings settings = Settings.Load(); readonly Translator translator = new Translator(); readonly Engine engine; readonly NotifyIcon icon; readonly MainForm form; readonly BubbleForm bubble = new BubbleForm();
+        readonly Settings settings = Settings.Load(); readonly Translator translator = new Translator(); readonly Engine engine; readonly NotifyIcon icon; readonly MainForm form; readonly BubbleForm bubble = new BubbleForm(); readonly TheirsForm theirs = new TheirsForm(); readonly Reader reader;
 
         public Tray(bool quiet, EventWaitHandle show)
         {
             engine = new Engine(settings, translator); IntPtr h = bubble.Handle;
             engine.Bubble += b => bubble.BeginInvoke(new Action(() => bubble.Display(b)));
+            reader = new Reader(settings, translator, MakeScreen()); h = theirs.Handle; reader.Heard += t => theirs.BeginInvoke(new Action(() => theirs.Display(t))); engine.Front += reader.Front; engine.Sent += reader.Sent;
             engine.Problem += m => bubble.BeginInvoke(new Action(() => icon.ShowBalloonTip(8000, "TrAI", m, ToolTipIcon.Warning)));
             form = new MainForm(settings, translator, updater, () => InstallNow(true), () => { engine.Refresh(); Menu(); });
             icon = new NotifyIcon { Icon = Look.AppIcon(), Text = "TrAI chat translator", Visible = true }; icon.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) Open(); };
-            Menu(); engine.Start(); h = form.Handle;
+            Menu(); reader.Start(); engine.Start(); h = form.Handle;
             ThreadPool.RegisterWaitForSingleObject(show, (o, t) => form.BeginInvoke(new Action(Open)), null, -1, false);
             if (!quiet) Open();
             updater.CleanUp(); clock.Tick += (o, e) => Tick(); clock.Start();
@@ -47,8 +48,14 @@ namespace TrAI
             if (updater.Ready == null && DateTime.UtcNow >= nextCheck) { nextCheck = DateTime.UtcNow.AddHours(4); await updater.Check(); }
             if (updater.Ready != null && Updater.IdleSeconds >= 30 && Form.ActiveForm == null && DateTime.UtcNow >= nextInstall) { nextInstall = DateTime.UtcNow.AddHours(4); InstallNow(form.Visible); }
         }
+#if FAKE && !LIVE    // end-to-end tests only: the conversation comes from a file
+        static Reader.IScreen MakeScreen() { return new FileScreen(); }
+        sealed class FileScreen : Reader.IScreen { public Reader.View Look(IntPtr w, bool must) { var v = new Reader.View { Area = new System.Drawing.Rectangle(70, 110, 680, 260), Empty = true }; int y = 0; foreach (var l in System.IO.File.ReadAllLines("C:\\incoming.txt")) v.Pieces.Add(new Piece { Text = l, Group = "g" + y, Box = new System.Drawing.Rectangle(0, y += 20, 100, 18) }); return v; } }
+#else
+        static Reader.IScreen MakeScreen() { return new UiaScreen(); }
+#endif
         void InstallNow(bool window) { if (updater.Install(window)) Quit(); }
-        void Quit() { clock.Stop(); icon.Visible = false; engine.Dispose(); form.ReallyClose = true; ExitThread(); }
+        void Quit() { clock.Stop(); icon.Visible = false; reader.Dispose(); engine.Dispose(); form.ReallyClose = true; ExitThread(); }
         void Open() { form.Sync(); form.Show(); if (form.WindowState == FormWindowState.Minimized) form.WindowState = FormWindowState.Normal; form.Activate(); }
 
         void Menu()
