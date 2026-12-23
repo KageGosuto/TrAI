@@ -1,7 +1,7 @@
 # TrAI chat translator
 Type in your language, and the chat box fills with theirs. A Windows program and an Android app that translate what you write, as you write it, in Discord, web chats and any other text box.
 
-By **Shaun Rustage**. Open source under the [MIT License](LICENSE): use it and change it freely, and keep the credit.
+By **Shaun Rustage**. Open source under the [MIT License](LICENSE): use it and change it freely, all i ask is to give Shaun Rustage(me) credit.
 
 ## Get it
 Download from the [latest release](../../releases/latest).
