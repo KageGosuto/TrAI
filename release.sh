@@ -3,7 +3,7 @@
 #   KEYS=/path/to/keys ./release.sh 1.3.0 "What changed"        add --dry-run to build and sign without publishing
 # KEYS holds update-private.pem, trai.jks and pass.txt. Keep that folder safe and out of this repository: without it no
 # installed copy will accept an update, and anyone who has it can send one.
-set -euo pipefail; cd "$(dirname "$0")"
+set -Eeuo pipefail; cd "$(dirname "$0")"
 V=${1:?version, such as 1.3.0}; NOTES=${2:-TrAI $V}; DRY=${3:-}; KEYS=${KEYS:?folder with the signing keys}; REPO=$(sed -n 's/^repo=//p' shared/update.txt)
 [[ $V =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "The version must look like 1.3.0"; exit 1; }
 IFS=. read -r A B C <<<"$V"; CODE=$((A * 10000 + B * 100 + C)); OUT=out/$V; mkdir -p "$OUT"
@@ -29,6 +29,7 @@ P
 echo "Built $OUT"; [ "$DRY" = --dry-run ] && exit 0
 
 # Stay a draft until every file is up, so no copy ever sees half a release.
+trap 'echo "Not published. Add the three files from $OUT by hand: https://github.com/$REPO/releases/new?tag=v$V&title=TrAI+$V"' ERR
 ID=$(gh api "repos/$REPO/releases" -f tag_name="v$V" -f name="TrAI $V" -f body="$NOTES" -F draft=true --jq .id)
 for f in TrAI.exe TrAI.apk update.json; do gh api -X POST "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=$f" -H "Content-Type: application/octet-stream" --input "$OUT/$f" --jq '.name + " uploaded"'; done
 gh api -X PATCH "repos/$REPO/releases/$ID" -F draft=false -f make_latest=true --jq .html_url
