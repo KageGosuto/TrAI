@@ -21,6 +21,15 @@ final class Prefs {
     void autoUpdate(boolean v) { p.edit().putBoolean("update", v).apply(); }
     long checked() { return p.getLong("checked", 0); }
     void checked(long t) { p.edit().putLong("checked", t).apply(); }
+    boolean readTheirs() { return p.getBoolean("read", true); }
+    void readTheirs(boolean v) { p.edit().putBoolean("read", v).apply(); }
+    /** The language the person reads. When theirs is detected as they type, go by the phone. */
+    String mine() {
+        if (!from().equals("auto")) return from();
+        java.util.Locale l = java.util.Locale.getDefault(); String c = l.getLanguage();
+        if (c.equals("he")) c = "iw"; else if (c.equals("nb") || c.equals("nn")) c = "no"; else if (c.equals("in")) c = "id"; else if (c.equals("zh")) c = l.toLanguageTag().matches(".*(TW|HK|Hant).*") ? "zh-TW" : "zh-CN";
+        return Lang.find(c) == Lang.AUTO ? "en" : c;
+    }
     int pause() { return p.getInt("pause", 900); }
     void pause(int ms) { p.edit().putInt("pause", ms).apply(); }
     String engine() { return p.getString("engine", "free"); }

@@ -1,0 +1,46 @@
+name: Test
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build TrAI, and a copy that needs no network
+        shell: pwsh
+        run: |
+          dotnet build windows/TrAI.csproj -c Release -v q -nologo; if ($LASTEXITCODE) { exit 1 }
+          dotnet build windows/TrAI.csproj -c Release -v q -nologo "-p:DefineConstants=FAKE%3BLIVE" -o out/fake -p:IntermediateOutputPath=obj/fake/; if ($LASTEXITCODE) { exit 1 }
+          dotnet build windows/tests/live/Live.csproj -c Release -v q -nologo -o out/live; if ($LASTEXITCODE) { exit 1 }
+      - name: Use it in Edge
+        shell: pwsh
+        run: |
+          $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          & out/live/live.exe $edge "$PWD\windows\tests\live\page.html" "$PWD\out\fake\TrAI.exe" "$PWD\out\shots"; exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-pictures, path: out/shots }
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq aapt apksigner zipalign dalvik-exchange >/dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          ls $ANDROID_HOME/platforms; J=$(ls -d $ANDROID_HOME/platforms/android-3[4-6]*/android.jar | head -1); echo "ANDROID_JAR=$J" >> $GITHUB_ENV
+      - name: Build
+        run: KEYSTORE=$PWD/test.jks bash android/build.sh
+      - name: Logic tests
+        run: mkdir -p t && javac -nowarn -d t android/src/app/trai/translator/{Msg,Protect,Incoming}.java android/tests/LogicTest.java && java -cp t app.trai.translator.LogicTest
+      - name: Use it on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, disable-animations: true, script: bash android/tests/live/run.sh $PWD/shots }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-pictures, path: shots }

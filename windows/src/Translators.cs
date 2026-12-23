@@ -36,6 +36,7 @@ namespace TrAI
         readonly HttpClient http;
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
         readonly Dictionary<string, string> cache = new Dictionary<string, string>();
+        readonly Dictionary<string, Heard> heard = new Dictionary<string, Heard>();
         readonly object gate = new object();
 
         public Translator(HttpMessageHandler handler = null)
@@ -61,10 +62,31 @@ namespace TrAI
             return result;
         }
 
-        async Task<string> One(string text, string from, string to, string engine, string key, CancellationToken ct)
+        sealed class Found { public string Language; public int Length; public void Is(string code, int length) { if (string.IsNullOrEmpty(code) || length <= Length) return; Length = length; Language = code; } }
+        static string OurCode(string c) { c = c ?? ""; var hit = Language.All.FirstOrDefault(l => l.Code.Equals(c, StringComparison.OrdinalIgnoreCase)) ?? Language.All.FirstOrDefault(l => l.DeepL.Split('-')[0].Equals(c, StringComparison.OrdinalIgnoreCase)); return hit == null ? c.ToLowerInvariant() : hit.Code; }
+
+        /// <summary>Someone else's message: works out its language and puts it in the reader's. Theirs is only a guess for when detection is down.</summary>
+        public async Task<Heard> Hear(string text, string mine, string theirs, string engine, string apiKey, CancellationToken ct)
+        {
+            string key = "<" + engine + "|" + mine + "|" + text; lock (gate) { Heard hit; if (heard.TryGetValue(key, out hit)) return hit; }
+            var found = new Found(); var sb = new StringBuilder();
+            foreach (var p in Protect.Split(text.Normalize(NormalizationForm.FormC)))
+            {
+                if (!p.Translate) { sb.Append(p.Text); continue; }
+                string t; try { t = await One(p.Text, "auto", mine, engine, apiKey, ct, found).ConfigureAwait(false); }
+                catch (Exception e) when (engine == "free" && theirs != mine && theirs != "auto" && !(e is OperationCanceledException && ct.IsCancellationRequested)) { t = await MyMemory(p.Text, theirs, mine, ct).ConfigureAwait(false); }
+                sb.Append(t);
+            }
+            var h = new Heard { Original = text, Text = sb.ToString().Trim(), From = found.Language ?? "" };
+            lock (gate) { if (heard.Count > 200) heard.Clear(); heard[key] = h; }
+            return h;
+        }
+
+        async Task<string> One(string text, string from, string to, string engine, string key, CancellationToken ct, Found found = null)
         {
 #if FAKE    // end-to-end tests only: no network, visible result
             await Task.Delay(150, ct).ConfigureAwait(false);
+            if (found != null) { bool en = text.StartsWith("EN "); found.Is(en ? "en" : "es", text.Length); return en ? text : "In English: " + text; }
             return "«" + text.ToUpperInvariant() + "» ñ";
 #endif
 #pragma warning disable 162
@@ -73,29 +95,30 @@ namespace TrAI
             {
                 if (string.IsNullOrWhiteSpace(key)) throw new TranslateException("Add your DeepL key in settings");
                 if (Language.Find(to).DeepL == "") throw new TranslateException("DeepL is not set up for " + Language.Find(to).Name + ". Choose the free service");
-                return await DeepL(text, from, to, key.Trim(), ct).ConfigureAwait(false);
+                return await DeepL(text, from, to, key.Trim(), ct, found).ConfigureAwait(false);
             }
             if (engine == "google")
             {
                 if (string.IsNullOrWhiteSpace(key)) throw new TranslateException("Add your Google Cloud key in settings");
-                return await GoogleCloud(text, from, to, key.Trim(), ct).ConfigureAwait(false);
+                return await GoogleCloud(text, from, to, key.Trim(), ct, found).ConfigureAwait(false);
             }
-            try { return await Google(text, from, to, ct).ConfigureAwait(false); }
+            try { return await Google(text, from, to, ct, found).ConfigureAwait(false); }
             catch (Exception) when (!ct.IsCancellationRequested && from != "auto")
             { return await MyMemory(text, from, to, ct).ConfigureAwait(false); }
         }
 
-        async Task<string> Google(string text, string from, string to, CancellationToken ct)
+        async Task<string> Google(string text, string from, string to, CancellationToken ct, Found found)
         {
             string url = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=" + from + "&tl=" + to;
             var body = new StringContent("q=" + Uri.EscapeDataString(text), Encoding.UTF8, "application/x-www-form-urlencoded");
             var root = json.DeserializeObject(await Send(new HttpRequestMessage(HttpMethod.Post, url) { Content = body }, ct).ConfigureAwait(false)) as object[];
             if (root == null || !(root[0] is object[])) throw new TranslateException("The translation service sent an unexpected answer");
+            if (found != null && root.Length > 2) found.Is(OurCode(root[2] as string), text.Length);
             if (root.Length > 2 && root[2] as string == to) return text;
             return string.Concat(((object[])root[0]).OfType<object[]>().Select(r => r[0] as string));
         }
 
-        async Task<string> GoogleCloud(string text, string from, string to, string key, CancellationToken ct)
+        async Task<string> GoogleCloud(string text, string from, string to, string key, CancellationToken ct, Found found)
         {
             var payload = new Dictionary<string, object> { { "q", new[] { text } }, { "target", to }, { "format", "text" } };
             if (from != "auto") payload["source"] = from;
@@ -106,6 +129,7 @@ namespace TrAI
             {
                 var root = (Dictionary<string, object>)json.DeserializeObject(await Send(req, ct).ConfigureAwait(false));
                 var first = (Dictionary<string, object>)((IEnumerable)((Dictionary<string, object>)root["data"])["translations"]).Cast<object>().First();
+                object was; if (found != null && first.TryGetValue("detectedSourceLanguage", out was)) found.Is(OurCode(was as string), text.Length);
                 return (string)first["translatedText"];
             }
             catch (HttpStatusException e) when (e.Status == 400) { throw new TranslateException("Google Cloud did not accept that key or language pair"); }
@@ -124,7 +148,7 @@ namespace TrAI
 
         static string Iso(string c) { return c == "iw" ? "he" : c == "no" ? "nb" : c; }
 
-        async Task<string> DeepL(string text, string from, string to, string key, CancellationToken ct)
+        async Task<string> DeepL(string text, string from, string to, string key, CancellationToken ct, Found found)
         {
             var hosts = key.EndsWith(":fx") ? new[] { "api-free.deepl.com", "api.deepl.com" } : new[] { "api.deepl.com", "api-free.deepl.com" };
             var payload = new Dictionary<string, object> { { "text", new[] { text } }, { "target_lang", Language.Find(to).DeepL } };
@@ -137,7 +161,9 @@ namespace TrAI
                 try
                 {
                     var root = (Dictionary<string, object>)json.DeserializeObject(await Send(req, ct).ConfigureAwait(false));
-                    return (string)((Dictionary<string, object>)((IEnumerable)root["translations"]).Cast<object>().First())["text"];
+                    var first = (Dictionary<string, object>)((IEnumerable)root["translations"]).Cast<object>().First(); object was;
+                    if (found != null && first.TryGetValue("detected_source_language", out was)) found.Is(OurCode(was as string), text.Length);
+                    return (string)first["text"];
                 }
                 catch (HttpStatusException e) when (e.Status == 403 && i == 0) { }
                 catch (HttpStatusException e) when (e.Status == 403) { throw new TranslateException("DeepL did not accept that key"); }

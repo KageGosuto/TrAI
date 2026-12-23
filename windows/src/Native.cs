@@ -64,6 +64,9 @@ namespace TrAI
         }
 
         /// <summary>Lower-case exe name, without extension, of the app that owns a window.</summary>
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int max);
+        public static string TitleOf(IntPtr h) { var s = new System.Text.StringBuilder(300); GetWindowText(h, s, 300); return s.ToString(); }
+
         public static string AppOf(IntPtr hwnd)
         {
             uint pid; GetWindowThreadProcessId(hwnd, out pid);

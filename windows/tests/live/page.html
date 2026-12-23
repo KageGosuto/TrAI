@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Discord | #general</title>
+<!-- Built like Discord's page: a list whose messages carry message-content ids, and a rich text box below it. -->
+<style>*{box-sizing:border-box}body{margin:0;display:flex;height:100vh;font:16px sans-serif;background:#313338;color:#ddd}nav{width:200px;padding:12px}main{flex:1;display:flex;flex-direction:column;min-width:0}header{height:48px;padding:12px}.wrap{flex:1;position:relative;overflow:hidden}.scroll{position:absolute;inset:0;overflow-y:auto}ol{list-style:none;margin:0;padding:12px}li{margin:14px 0}h3{margin:0;font-size:14px}form{padding:12px}#box{min-height:44px;padding:11px;background:#404249;outline:none;white-space:pre-wrap}</style>
+<nav aria-label="Servers"><div>general</div><div>musica</div></nav>
+<main><header><h1 style="font-size:16px;margin:0">general</h1></header>
+<div class="wrap"><div class="scroll"><ol role="list" aria-label="Messages in general"></ol></div></div>
+<form><div id="box" role="textbox" contenteditable="true" aria-multiline="true" aria-label="Message #general"></div></form></main>
+<script>
+let n=100;const list=document.querySelector('ol'),scroll=document.querySelector('.scroll'),box=document.getElementById('box');
+function say(who,text){const id=n++;const li=document.createElement('li');li.id='chat-messages-1-'+id;li.innerHTML='<div role="article"><h3><span>'+who+'</span> <time>Today at 3:4'+id%10+' PM</time></h3><div id="message-content-'+id+'"></div><button>Reply</button></div>';const c=li.querySelector('#message-content-'+id);text.split(/(@\w+)/).forEach(t=>{const s=document.createElement('span');s.textContent=t;if(t[0]=='@')s.setAttribute('role','button');c.append(s)});list.append(li);scroll.scrollTop=1e9}
+for(let i=0;i<45;i++)say('Ana','mensaje antiguo '+i);say('Lucía','¿Vienes a jugar @bob esta noche?');say('Bob','Trae a tu hermana');
+box.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();const t=box.innerText.trim();if(t){say('me',t);box.textContent='';setTimeout(()=>say('Lucía','perfecto, nos vemos'),2500)}}});
+</script>

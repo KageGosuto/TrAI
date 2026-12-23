@@ -112,13 +112,14 @@ namespace TrAI
             service.Changed += i => { settings.Engine = engines[i]; Commit(); Service(); };
 
             more.Controls.Add(head("Translation service", Look.S(56)));
-            var start = new Toggle("Start TrAI when Windows starts") { Bounds = new Rectangle(m, Look.S(264), inner, Look.S(40)), Value = Settings.StartsWithWindows }; start.Changed += v => Settings.StartsWithWindows = v;
-            var auto = new Toggle("Install updates automatically") { Bounds = new Rectangle(m, Look.S(308), inner, Look.S(40)), Value = settings.AutoUpdate }; auto.Changed += v => { settings.AutoUpdate = v; Commit(); Updates(); };
-            updateTip = new Tip("") { Bounds = new Rectangle(m, Look.S(362), inner - Look.S(190), Look.S(42)) }; updateBtn = new Btn("Check for updates") { Bounds = new Rectangle(W - m - Look.S(180), Look.S(352), Look.S(180), Look.S(40)) };
+            var start = new Toggle("Start TrAI when Windows starts") { Bounds = new Rectangle(m, Look.S(284), inner, Look.S(40)), Value = Settings.StartsWithWindows }; start.Changed += v => Settings.StartsWithWindows = v;
+            var read = new Toggle("Translate what they write to me") { Bounds = new Rectangle(m, Look.S(242), inner, Look.S(40)), Value = settings.ReadTheirs }; read.Changed += v => { settings.ReadTheirs = v; Commit(); }; more.Controls.Add(read);
+            var auto = new Toggle("Install updates automatically") { Bounds = new Rectangle(m, Look.S(326), inner, Look.S(40)), Value = settings.AutoUpdate }; auto.Changed += v => { settings.AutoUpdate = v; Commit(); Updates(); };
+            updateTip = new Tip("") { Bounds = new Rectangle(m, Look.S(378), inner - Look.S(190), Look.S(42)) }; updateBtn = new Btn("Check for updates") { Bounds = new Rectangle(W - m - Look.S(180), Look.S(368), Look.S(180), Look.S(40)) };
             updateBtn.Click += async (o, e) => { if (updater.Ready != null) install(); else await updater.Check(); };
             updater.Changed += () => { if (IsHandleCreated) BeginInvoke(new Action(Updates)); }; more.Controls.AddRange(new Control[] { auto, updateTip, updateBtn }); Updates();
-            more.Controls.Add(head("What leaves your computer", Look.S(424)));
-            more.Controls.Add(new Tip("While TrAI is on, what you type in any text box is sent to the service above to be translated. That includes documents and emails, so turn it off for anything private. Passwords, web addresses and command windows are never sent, and TrAI never saves what you type. To find updates, TrAI asks GitHub for the newest version.\n\nTrAI by Shaun Rustage. Open source.") { Bounds = new Rectangle(m, Look.S(458), inner, Look.S(150)) });
+            more.Controls.Add(head("What leaves your computer", Look.S(428)));
+            more.Controls.Add(new Tip("While TrAI is on, what you type in any text box is sent to the service above to be translated. That includes documents and emails, so turn it off for anything private. In chats, the messages you receive are sent too, unless you switch that off here. Passwords, web addresses and command windows are never sent, and TrAI saves none of it. To find updates, TrAI asks GitHub for the newest version.\n\nTrAI by Shaun Rustage. Open source.") { Bounds = new Rectangle(m, Look.S(460), inner, Look.S(146)) });
             more.Controls.AddRange(new Control[] { back, h, service, serviceTip, keyBox, keyLink, start });
             service.Index = Math.Max(0, Array.IndexOf(engines, settings.Engine)); Service();
         }
