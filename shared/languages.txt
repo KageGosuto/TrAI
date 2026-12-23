@@ -1,0 +1,210 @@
+# code|name|native name|DeepL target code (blank = not used with DeepL)
+ab|Abkhaz|Аԥсуа|
+ace|Acehnese|Bahsa Acèh|
+ach|Acholi|Acholi|
+af|Afrikaans|Afrikaans|
+sq|Albanian|Shqip|
+alz|Alur|Alur|
+am|Amharic|አማርኛ|
+ar|Arabic|العربية|AR
+hy|Armenian|Հայերեն|
+as|Assamese|অসমীয়া|
+awa|Awadhi|अवधी|
+ay|Aymara|Aymar aru|
+az|Azerbaijani|Azərbaycan|
+ban|Balinese|Basa Bali|
+bm|Bambara|Bamanankan|
+ba|Bashkir|Башҡортса|
+eu|Basque|Euskara|
+btx|Batak Karo|Batak Karo|
+bts|Batak Simalungun|Batak Simalungun|
+bbc|Batak Toba|Batak Toba|
+be|Belarusian|Беларуская|
+bn|Bengali|বাংলা|
+bew|Betawi|Betawi|
+bho|Bhojpuri|भोजपुरी|
+bik|Bikol|Bikol|
+bs|Bosnian|Bosanski|
+br|Breton|Brezhoneg|
+bg|Bulgarian|Български|BG
+bua|Buryat|Буряад|
+yue|Cantonese|粵語|
+ca|Catalan|Català|
+ceb|Cebuano|Cebuano|
+ny|Chichewa|Chichewa|
+zh-CN|Chinese (Simplified)|简体中文|ZH-HANS
+zh-TW|Chinese (Traditional)|繁體中文|ZH-HANT
+cv|Chuvash|Чӑвашла|
+co|Corsican|Corsu|
+crh|Crimean Tatar|Qırımtatarca|
+hr|Croatian|Hrvatski|
+cs|Czech|Čeština|CS
+da|Danish|Dansk|DA
+dv|Dhivehi|ދިވެހި|
+din|Dinka|Thuɔŋjäŋ|
+doi|Dogri|डोगरी|
+dov|Dombe|Dombe|
+nl|Dutch|Nederlands|NL
+dz|Dzongkha|རྫོང་ཁ|
+en|English|English|EN-US
+eo|Esperanto|Esperanto|
+et|Estonian|Eesti|ET
+ee|Ewe|Eʋegbe|
+fo|Faroese|Føroyskt|
+fj|Fijian|Na vosa vaka-Viti|
+tl|Filipino|Filipino|
+fi|Finnish|Suomi|FI
+fr|French|Français|FR
+fr-CA|French (Canada)|Français (Canada)|
+fy|Frisian|Frysk|
+fur|Friulian|Furlan|
+ff|Fulfulde|Fulfulde|
+gaa|Ga|Gã|
+gl|Galician|Galego|
+ka|Georgian|ქართული|
+de|German|Deutsch|DE
+el|Greek|Ελληνικά|EL
+gn|Guarani|Avañe'ẽ|
+gu|Gujarati|ગુજરાતી|
+ht|Haitian Creole|Kreyòl ayisyen|
+cnh|Hakha Chin|Laiholh|
+ha|Hausa|Hausa|
+haw|Hawaiian|ʻŌlelo Hawaiʻi|
+iw|Hebrew|עברית|HE
+hil|Hiligaynon|Ilonggo|
+hi|Hindi|हिन्दी|
+hmn|Hmong|Hmoob|
+hu|Hungarian|Magyar|HU
+hrx|Hunsrik|Hunsrik|
+is|Icelandic|Íslenska|
+ig|Igbo|Igbo|
+ilo|Ilocano|Ilokano|
+id|Indonesian|Bahasa Indonesia|ID
+ga|Irish|Gaeilge|
+it|Italian|Italiano|IT
+jam|Jamaican Patois|Patwa|
+ja|Japanese|日本語|JA
+jw|Javanese|Basa Jawa|
+kn|Kannada|ಕನ್ನಡ|
+kk|Kazakh|Қазақша|
+km|Khmer|ខ្មែរ|
+cgg|Kiga|Rukiga|
+rw|Kinyarwanda|Ikinyarwanda|
+ktu|Kituba|Kituba|
+gom|Konkani|कोंकणी|
+ko|Korean|한국어|KO
+kri|Krio|Krio|
+ku|Kurdish (Kurmanji)|Kurdî|
+ckb|Kurdish (Sorani)|کوردیی ناوەندی|
+ky|Kyrgyz|Кыргызча|
+lo|Lao|ລາວ|
+ltg|Latgalian|Latgaļu|
+la|Latin|Latina|
+lv|Latvian|Latviešu|LV
+lij|Ligurian|Ligure|
+li|Limburgish|Limburgs|
+ln|Lingala|Lingála|
+lt|Lithuanian|Lietuvių|LT
+lmo|Lombard|Lombard|
+lg|Luganda|Luganda|
+luo|Luo|Dholuo|
+lb|Luxembourgish|Lëtzebuergesch|
+mk|Macedonian|Македонски|
+mai|Maithili|मैथिली|
+mak|Makassar|Mangkasara'|
+mg|Malagasy|Malagasy|
+ms|Malay|Bahasa Melayu|
+ms-Arab|Malay (Jawi)|بهاس ملايو|
+ml|Malayalam|മലയാളം|
+mt|Maltese|Malti|
+gv|Manx|Gaelg|
+mi|Maori|Māori|
+mr|Marathi|मराठी|
+mh|Marshallese|Kajin M̧ajeļ|
+chm|Meadow Mari|Олык марий|
+mni-Mtei|Meiteilon (Manipuri)|ꯃꯤꯇꯩꯂꯣꯟ|
+min|Minang|Baso Minangkabau|
+lus|Mizo|Mizo ṭawng|
+mn|Mongolian|Монгол|
+my|Myanmar (Burmese)|မြန်မာ|
+nr|Ndebele (South)|isiNdebele|
+new|Nepalbhasa (Newari)|नेपाल भाषा|
+ne|Nepali|नेपाली|
+se|Northern Sami|Davvisámegiella|
+no|Norwegian|Norsk|NB
+nus|Nuer|Thok Naath|
+oc|Occitan|Occitan|
+or|Odia|ଓଡ଼ିଆ|
+om|Oromo|Afaan Oromoo|
+os|Ossetian|Ирон|
+pam|Pampanga|Kapampangan|
+pag|Pangasinan|Pangasinan|
+pap|Papiamento|Papiamentu|
+ps|Pashto|پښتو|
+fa|Persian|فارسی|
+pl|Polish|Polski|PL
+pt|Portuguese (Brazil)|Português (Brasil)|PT-BR
+pt-PT|Portuguese (Portugal)|Português (Portugal)|PT-PT
+pa|Punjabi|ਪੰਜਾਬੀ|
+pa-Arab|Punjabi (Shahmukhi)|پنجابی|
+qu|Quechua|Runasimi|
+rom|Romani|Romani|
+ro|Romanian|Română|RO
+rn|Rundi|Ikirundi|
+ru|Russian|Русский|RU
+sm|Samoan|Gagana Samoa|
+sg|Sango|Sängö|
+sa|Sanskrit|संस्कृतम्|
+gd|Scottish Gaelic|Gàidhlig|
+nso|Sepedi|Sepedi|
+sr|Serbian|Српски|
+st|Sesotho|Sesotho|
+crs|Seychellois Creole|Kreol Seselwa|
+shn|Shan|လိၵ်ႈတႆး|
+sn|Shona|chiShona|
+scn|Sicilian|Sicilianu|
+szl|Silesian|Ślōnski|
+sd|Sindhi|سنڌي|
+si|Sinhala|සිංහල|
+sk|Slovak|Slovenčina|SK
+sl|Slovenian|Slovenščina|SL
+so|Somali|Soomaali|
+es|Spanish|Español|ES
+su|Sundanese|Basa Sunda|
+sw|Swahili|Kiswahili|
+ss|Swati|siSwati|
+sv|Swedish|Svenska|SV
+ty|Tahitian|Reo Tahiti|
+tg|Tajik|Тоҷикӣ|
+ta|Tamil|தமிழ்|
+tt|Tatar|Татарча|
+te|Telugu|తెలుగు|
+tet|Tetum|Tetun|
+th|Thai|ไทย|TH
+bo|Tibetan|བོད་ཡིག|
+ti|Tigrinya|ትግርኛ|
+tpi|Tok Pisin|Tok Pisin|
+to|Tongan|Lea faka-Tonga|
+ts|Tsonga|Xitsonga|
+tn|Tswana|Setswana|
+tr|Turkish|Türkçe|TR
+tk|Turkmen|Türkmençe|
+tyv|Tuvan|Тыва дыл|
+ak|Twi (Akan)|Twi|
+udm|Udmurt|Удмурт|
+uk|Ukrainian|Українська|UK
+ur|Urdu|اردو|
+ug|Uyghur|ئۇيغۇرچە|
+uz|Uzbek|Oʻzbekcha|
+ve|Venda|Tshivenḓa|
+vec|Venetian|Vèneto|
+vi|Vietnamese|Tiếng Việt|VI
+war|Waray|Winaray|
+cy|Welsh|Cymraeg|
+wo|Wolof|Wolof|
+xh|Xhosa|isiXhosa|
+sah|Yakut|Саха тыла|
+yi|Yiddish|ייִדיש|
+yo|Yoruba|Yorùbá|
+yua|Yucatec Maya|Màaya T'àan|
+zu|Zulu|isiZulu|

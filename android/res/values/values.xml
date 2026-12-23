@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_about">Translates what you type in any app. TrAI reads the text box you are typing in and replaces your words with the translation. It skips passwords, sends your text only to the translation service you picked, and saves nothing you type.</string>
+    <color name="base">#12262E</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/base</item><item name="android:statusBarColor">@color/base</item><item name="android:navigationBarColor">@color/base</item>
+        <item name="android:colorAccent">#9ADFFF</item><item name="android:textColorHighlight">#5536A0C8</item>
+    </style>
+</resources>

@@ -1,0 +1,13 @@
+bin/
+obj/
+build/
+out/
+android/assets/update.txt
+*.jks
+*.pem
+*.p12
+*.key
+pass.txt
+keys/
+signing/
+javac.*.args

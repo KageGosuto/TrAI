@@ -1,0 +1,1 @@
+namespace TrAI { public enum Field { Unknown, Text, NotText, OffLimits } public struct FieldInfo { public Field Kind; public System.Drawing.Rectangle Bounds; } static class FieldGuard { public static System.Threading.Tasks.Task<FieldInfo> Look() { return System.Threading.Tasks.Task.FromResult(new FieldInfo { Kind = Field.Text }); } } }
