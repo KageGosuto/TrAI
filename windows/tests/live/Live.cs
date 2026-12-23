@@ -23,7 +23,7 @@ namespace TrAI
         static void Ok(bool good, string what, string got = "") { Console.WriteLine((good ? "ok   " : "FAIL ") + what + (good && got == "" ? "" : "   [" + got + "]")); if (!good) bad++; }
         static IntPtr Find(string title, bool visible = true) { IntPtr hit = IntPtr.Zero; EnumWindows((h, l) => { if (Native.TitleOf(h).StartsWith(title) && (!visible || IsWindowVisible(h))) hit = h; return hit == IntPtr.Zero; }, IntPtr.Zero); return hit; }
         static bool Until(Func<bool> f, int ms) { var s = Stopwatch.StartNew(); while (s.ElapsedMilliseconds < ms) { try { if (f()) return true; } catch (Exception) { } Thread.Sleep(150); } return false; }
-        static void Shot(string name) { var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds; using (var i = new Bitmap(b.Width, b.Height)) using (var g = Graphics.FromImage(i)) { g.CopyFromScreen(b.Location, Point.Empty, b.Size); i.Save(Path.Combine(shots, name + ".png")); } }
+        static void Shot(string name) { var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds; using (var i = new Bitmap(b.Width, b.Height)) using (var g = Graphics.FromImage(i)) { g.CopyFromScreen(b.Location, Point.Empty, b.Size); i.Save(Path.Combine(shots, name + ".png")); using (var half = new Bitmap(i, 640, 480)) using (var m = new MemoryStream()) { half.Save(m, System.Drawing.Imaging.ImageFormat.Jpeg); Console.WriteLine("picture " + name + " " + Convert.ToBase64String(m.ToArray())); } } }
         static void Click(int x, int y) { SetCursorPos(x, y); Thread.Sleep(60); mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); Thread.Sleep(250); }
         static void Type(string s) { foreach (char c in s) { var l = new List<Native.INPUT>(); if (c == '\n') Native.AddPress(l, 13, IntPtr.Zero); else if (c == ' ') Native.AddPress(l, 32, IntPtr.Zero); else Native.AddPress(l, char.ToUpperInvariant(c), IntPtr.Zero); Native.Send(l); Thread.Sleep(35); } }
         static string Said(Reader.IScreen s, IntPtr w) { var v = s.Look(w, false); return v == null ? "(nothing)" : string.Join("|", Incoming.Messages(v.Pieces).Select(m => m.Text)); }
@@ -41,7 +41,7 @@ namespace TrAI
             Ok(Until(() => (said = Said(screen, w)).EndsWith("¿Vienes a jugar @bob esta noche?|Trae a tu hermana"), 15000), "reads messages before the text box has the cursor", said);
             Click((r.L + r.R) / 2 + 80, r.B - 45); Ok(Until(() => (said = Said(screen, w)).EndsWith("|Trae a tu hermana"), 5000), "reads them with the cursor in the box", said);
             Ok(!said.Contains("PM") && !said.Contains("Reply") && !said.Contains("Lucía") && !said.Contains("Servers"), "leaves out names, times and buttons");
-            var t = Stopwatch.StartNew(); for (int i = 0; i < 5; i++) Said(screen, w); Console.WriteLine("one look takes " + t.ElapsedMilliseconds / 5 + " ms"); Ok(t.ElapsedMilliseconds < 5000, "looking is quick");
+            var t = Stopwatch.StartNew(); for (int i = 0; i < 5; i++) Said(screen, w); Console.WriteLine("area " + screen.Look(w, false).Area + " in " + Native.TitleOf(w)); Console.WriteLine("one look takes " + t.ElapsedMilliseconds / 5 + " ms"); Ok(t.ElapsedMilliseconds < 5000, "looking is quick");
 
             var app = Process.Start(a[2], "--tray"); Thread.Sleep(3500); Native.SetForegroundWindow(w); Click((r.L + r.R) / 2 + 80, r.B - 45); string p = "";
             Ok(Until(() => (p = Panel()).Contains("In English: Trae a tu hermana"), 12000), "shows their messages in my language", p); Shot("panel");

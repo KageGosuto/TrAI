@@ -36,9 +36,10 @@ namespace TrAI
 
         /// <summary>The text on show in a conversation, in reading order. Takes the area already loaded in full.</summary>
         public static List<Piece> Read(INode area) { var all = new List<Piece>(); int n = 0; Walk(area, "", false, area.Box, all, ref n, 0); return all; }
+        static bool Mention(string s) { return s != null && s.Length > 1 && (s[0] == '@' || s[0] == '#'); }      // Discord makes these buttons
         static void Walk(INode e, string group, bool exact, Rectangle view, List<Piece> all, ref int n, int deep)
         {
-            if (deep > 60 || all.Count > 3000) return; string kind = e.Kind; if (deep > 0 && Skip.Contains(kind)) return;
+            if (deep > 60 || all.Count > 3000) return; string kind = e.Kind; if (deep > 0 && Skip.Contains(kind) && !(exact && kind == "Button" && Mention(e.Name))) return;
             string id = e.Id ?? ""; var r = e.Box;
             if (id.StartsWith("message-content-", StringComparison.Ordinal)) { group = id; exact = true; }      // Discord names every message
             else if (!exact && Items.Contains(kind)) group = "item" + n++;

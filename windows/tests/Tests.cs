@@ -16,7 +16,7 @@ static class Tests {
     Eq(Incoming.HasWords("好"), true, "one character is a word"); Eq(Incoming.HasWords("x 12"), false, "one letter is not"); Eq(Incoming.HasWords("👍 !!"), false, "emoji only");
     // Discord: exact ids win over names, times, buttons and the text box
     var box = new N("Edit", 300, 700, 600, 44); var list = new N("List", 300, 100, 600, 580,
-      new N("ListItem", 300, 400, 600, 40, Tx("Lucía", 310, 400), Tx("Today at 3:45 PM", 400, 400), new N("Group", 310, 420, 400, 18, Tx("¿Vienes a ", 310, 420), Tx("@bob", 390, 420), Tx(" esta noche?", 430, 420)) { Id = "message-content-1" }, new N("Button", 800, 400, 40, 20, Tx("Reply", 800, 400))),
+      new N("ListItem", 300, 400, 600, 40, Tx("Lucía", 310, 400), Tx("Today at 3:45 PM", 400, 400), new N("Group", 310, 420, 400, 18, Tx("¿Vienes a ", 310, 420), new N("Button", 390, 420, 40, 18) { Name = "@bob" }, Tx(" esta noche?", 430, 420)) { Id = "message-content-1" }, new N("Button", 800, 400, 40, 20, Tx("Reply", 800, 400))),
       new N("ListItem", 300, 50, 600, 20, new N("Group", 310, 60, 300, 18, Tx("scrolled away", 310, 60)) { Id = "message-content-0" }));
     var top = new N("Window", 0, 0, 1000, 800, new N("Group", 0, 0, 280, 800, Tx("Servers", 5, 5)), new N("Group", 290, 0, 700, 800, new N("Group", 300, 0, 600, 60, Tx("#general", 310, 10)), list, new N("Group", 300, 690, 600, 60, box)));
     Eq(ReferenceEquals(Finder.Above(box), list), true, "finds the conversation above the box"); Eq(J(Incoming.Messages(Finder.Read(list))), "¿Vienes a @bob esta noche?", "Discord message text only");
