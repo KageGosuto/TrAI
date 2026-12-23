@@ -39,13 +39,13 @@ namespace TrAI
         static bool Mention(string s) { return s != null && s.Length > 1 && (s[0] == '@' || s[0] == '#'); }      // Discord makes these buttons
         static void Walk(INode e, string group, bool exact, Rectangle view, List<Piece> all, ref int n, int deep)
         {
-            if (deep > 60 || all.Count > 3000) return; string kind = e.Kind; if (deep > 0 && Skip.Contains(kind) && !(exact && kind == "Button" && Mention(e.Name))) return;
+            if (deep > 60 || all.Count > 3000) return; string kind = e.Kind; if (deep > 0 && Skip.Contains(kind) && !(group != "" && kind == "Button" && Mention(e.Name))) return;
             string id = e.Id ?? ""; var r = e.Box;
             if (id.StartsWith("message-content-", StringComparison.Ordinal)) { group = id; exact = true; }      // Discord names every message
             else if (!exact && Items.Contains(kind)) group = "item" + n++;
             if (r.Height > 0 && (r.Bottom <= view.Top || r.Top >= view.Bottom)) return;
             var kids = e.Children;
-            if (kids.Count == 0) { string t = e.Name; if (!string.IsNullOrWhiteSpace(t) && r.Width > 0 && (kind == "Text" || Items.Contains(kind) || exact)) all.Add(new Piece { Group = group, Exact = exact, Text = t, Box = r }); return; }
+            if (kids.Count == 0) { string t = e.Name; if (!string.IsNullOrWhiteSpace(t) && r.Width > 0 && (kind == "Text" || kind == "Button" || Items.Contains(kind) || exact)) all.Add(new Piece { Group = group, Exact = exact, Text = t, Box = r }); return; }
             foreach (var c in kids) Walk(c, group, exact, view, all, ref n, deep + 1);
         }
     }

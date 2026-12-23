@@ -7,7 +7,7 @@
 <form><div id="box" role="textbox" contenteditable="true" aria-multiline="true" aria-label="Message #general"></div></form></main>
 <script>
 let n=100;const list=document.querySelector('ol'),scroll=document.querySelector('.scroll'),box=document.getElementById('box');
-function say(who,text){const id=n++;const li=document.createElement('li');li.id='chat-messages-1-'+id;li.innerHTML='<div role="article"><h3><span>'+who+'</span> <time>Today at 3:4'+id%10+' PM</time></h3><div id="message-content-'+id+'"></div><button>Reply</button></div>';const c=li.querySelector('#message-content-'+id);text.split(/(@\w+)/).forEach(t=>{const s=document.createElement('span');s.textContent=t;if(t[0]=='@')s.setAttribute('role','button');c.append(s)});list.append(li);scroll.scrollTop=1e9}
+function say(who,text){const id=n++;const li=document.createElement('li');li.id='chat-messages-1-'+id;li.innerHTML='<div role="article" aria-labelledby="message-content-'+id+'"><h3><span>'+who+'</span> <time>Today at 3:4'+id%10+' PM</time></h3><div id="message-content-'+id+'"></div><button>Reply</button></div>';const c=li.querySelector('#message-content-'+id);text.split(/(@\w+)/).forEach(t=>{const s=document.createElement('span');s.textContent=t;if(t[0]=='@')s.setAttribute('role','button');c.append(s)});list.append(li);scroll.scrollTop=1e9}
 for(let i=0;i<45;i++)say('Ana','mensaje antiguo '+i);say('Lucía','¿Vienes a jugar @bob esta noche?');say('Bob','Trae a tu hermana');
 box.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();const t=box.innerText.trim();if(t){say('me',t);box.textContent='';setTimeout(()=>say('Lucía','perfecto, nos vemos'),2500)}}});
 </script>

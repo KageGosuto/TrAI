@@ -26,7 +26,7 @@ import java.util.Locale;
 public class TypeService extends AccessibilityService implements SharedPreferences.OnSharedPreferenceChangeListener, Reader.Host {
     final Msg msg = new Msg();
     private final Handler h = new Handler(Looper.getMainLooper());
-    private Reader reader; private Prefs prefs; private AccessibilityNodeInfo node; private String boxId = ""; private int turn; private String ready, readyFor;
+    private Reader reader; private Prefs prefs; AccessibilityNodeInfo node; private String boxId = ""; private int turn; private String ready, readyFor;
     private LinearLayout bubble; private TextView main, hint; private boolean shown; private Runnable onTap; private long typed; private String offered = "";
 
     /** Updates wait until nobody has typed for a moment, because Android restarts TrAI to install one. */
