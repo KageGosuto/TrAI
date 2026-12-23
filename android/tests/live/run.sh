@@ -12,5 +12,6 @@ adb shell am start -n app.trai.translator/.MainActivity; sleep 4; snap app; adb 
 adb shell input text "see%syou%stonight"; sleep 6; snap typed; adb shell input keyevent 66; sleep 3; snap sent; S=$(adb logcat -d -s CHAT | grep SENT | tail -1); echo "$S"
 echo "$S" | grep -q "see you tonight" && r=1 || r=0; [ -n "$S" ] || r=1; ok $r "my message went out translated"
 r=1; for i in 1 2 3 4 5 6 7 8; do [ "$(card)" != 0 ] && { r=0; break; }; sleep 2; done; ok $r "their messages show up in my language"; sleep 6; snap card
+adb shell input text "good%smorning%smy%sfriend"; sleep 5; adb shell input keyevent 66; sleep 2; S=$(adb logcat -d -s CHAT | grep SENT | tail -1); echo "$S"; echo "$S" | grep -qi "buenos d" && r=0 || r=1; ok $r "a second message is translated too"
 adb logcat -d | grep -E "AndroidRuntime.*(FATAL|app.trai)|FATAL EXCEPTION" && ok 1 "no crash" || ok 0 "no crash"
 adb logcat -d -s TRAIDBG | tail -80; exit $bad

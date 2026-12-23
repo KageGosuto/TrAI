@@ -43,12 +43,12 @@ public class TypeService extends AccessibilityService implements SharedPreferenc
         Updater.needsTap = new Runnable() { @Override public void run() {
             show("TrAI " + Updater.ready.version + " is ready", "Tap to install", false, false, new Runnable() { @Override public void run() { hideBubble(); Updater.install(TypeService.this, true); } }); h.postDelayed(hide, 15000); } };
     }
-    @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("checked".equals(k) || "update".equals(k)) return; reset(); reader.stop(); if (k == null || k.equals("on") || k.equals("read")) listenTo(); }
+    @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) { if ("checked".equals(k) || "update".equals(k)) return; reset(); reader.stop(); if (k == null || k.equals("on")) listenTo(); }
 
     /** While TrAI is off, Android stops telling us about every other app, so nothing typed reaches TrAI at all. */
     private void listenTo() {
         AccessibilityServiceInfo i = getServiceInfo(); if (i == null) return;
-        int typing = AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED | AccessibilityEvent.TYPE_VIEW_FOCUSED | AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED; i.eventTypes = prefs.readTheirs() ? typing | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED : typing;
+        i.eventTypes = AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED | AccessibilityEvent.TYPE_VIEW_FOCUSED | AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
         i.packageNames = prefs.on() ? null : new String[] { getPackageName() }; setServiceInfo(i);
     }
 
@@ -56,13 +56,19 @@ public class TypeService extends AccessibilityService implements SharedPreferenc
         if (prefs == null || !prefs.on() || e.getPackageName() == null) return;
         String pkg = e.getPackageName().toString(); if (pkg.equals(getPackageName())) return;    // our own window has its own preview
         if (!pkg.equals("com.android.systemui") && !pkg.equals(keyboard())) reader.changed();
-        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return;
+        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) { emptied(pkg); return; }
         if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { if (!pkg.equals("com.android.systemui") && !pkg.equals(keyboard())) hideBubble(); return; }
         AccessibilityNodeInfo n = e.getSource(); if (n == null) return;
         String id = pkg + "/" + n.getWindowId() + "/" + n.getViewIdResourceName() + "/" + n.hashCode();
         if (!id.equals(boxId)) { reset(); boxId = id; }
         if (e.getEventType() != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED || !translatable(n)) return;
         typed = android.os.SystemClock.uptimeMillis(); node = n; onText(textOf(n));
+    }
+
+    /** Many apps empty the box themselves after sending, and Android does not call that a text change. */
+    private void emptied(String pkg) {
+        if (msg.box.trim().isEmpty() || node == null || node.getPackageName() == null || !pkg.equals(node.getPackageName().toString())) return;
+        if (node.refresh() && textOf(node).trim().isEmpty()) onText("");
     }
 
     private String keyboard() {

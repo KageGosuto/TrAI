@@ -29,6 +29,8 @@ namespace TrAI
         static string Said(Reader.IScreen s, IntPtr w) { var v = s.Look(w, false); return v == null ? "(nothing)" : string.Join("|", Incoming.Messages(v.Pieces).Select(m => m.Text)); }
         static string Panel() { var h = Find("TrAI: what they wrote"); return h == IntPtr.Zero ? "" : AutomationElement.FromHandle(h).Current.Name; }
 
+        static void Dump(AutomationElement e, int deep) { if (e == null) { Console.WriteLine("tree: none"); return; } Console.WriteLine("tree: " + new string(' ', deep * 2) + e.Current.ControlType.ProgrammaticName + " [" + e.Current.Name + "] " + e.Current.BoundingRectangle + " control " + e.Current.IsControlElement); foreach (AutomationElement c in e.FindAll(TreeScope.Children, Condition.TrueCondition)) Dump(c, deep + 1); }
+
         [STAThread]
         static int Main(string[] a)
         {
@@ -41,6 +43,7 @@ namespace TrAI
             Ok(Until(() => (said = Said(screen, w)).EndsWith("¿Vienes a jugar @bob esta noche?|Trae a tu hermana"), 15000), "reads messages before the text box has the cursor", said);
             Click((r.L + r.R) / 2 + 80, r.B - 45); Ok(Until(() => (said = Said(screen, w)).EndsWith("|Trae a tu hermana"), 5000), "reads them with the cursor in the box", said);
             Ok(!said.Contains("PM") && !said.Contains("Reply") && !said.Contains("Lucía") && !said.Contains("Servers"), "leaves out names, times and buttons");
+            Dump(AutomationElement.FromHandle(w).FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "message-content-145")), 0);
             var t = Stopwatch.StartNew(); for (int i = 0; i < 5; i++) Said(screen, w); Console.WriteLine("area " + screen.Look(w, false).Area + " in " + Native.TitleOf(w)); Console.WriteLine("one look takes " + t.ElapsedMilliseconds / 5 + " ms"); Ok(t.ElapsedMilliseconds < 5000, "looking is quick");
 
             var app = Process.Start(a[2], "--tray"); Thread.Sleep(3500); Native.SetForegroundWindow(w); Click((r.L + r.R) / 2 + 80, r.B - 45); string p = "";

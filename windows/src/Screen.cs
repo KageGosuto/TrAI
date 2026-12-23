@@ -49,12 +49,19 @@ namespace TrAI
                 if (area == null) return null;
                 try
                 {
-                    var all = area.Whole(); if (all.Box.Height < 60) throw new ElementNotAvailableException();
-                    return new Reader.View { Pieces = Finder.Read(all), Area = all.Box, Place = string.Join(".", ((Node)area).E.GetRuntimeId()), Empty = mustBeEmptyBox };
+                    var all = area.Whole(); var seen = Shown(all.Box, w); if (seen.Height < 60) throw new ElementNotAvailableException();
+                    return new Reader.View { Pieces = Finder.Read(all, seen), Area = seen, Place = string.Join(".", ((Node)area).E.GetRuntimeId()), Empty = mustBeEmptyBox };
                 }
                 catch (ElementNotAvailableException) { area = null; }       // the app built a new list, such as for another channel
             }
             return null;
+        }
+
+        /// <summary>Browsers give a scrolled list its full height, most of it outside the window. Keep the part below the window's title and toolbar.</summary>
+        static Rectangle Shown(Rectangle r, IntPtr w)
+        {
+            Native.RECT q; if (!Native.GetWindowRect(w, out q) || r.Top >= q.T) return r;
+            return Rectangle.Intersect(r, Rectangle.FromLTRB(q.L, q.T + TrAI.Look.S(80), q.R, q.B));
         }
 
         static INode Focused(IntPtr w)

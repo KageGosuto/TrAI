@@ -42,6 +42,8 @@ public class AppTest {
         type(box + " friend"); wait(1000); assertEquals("«HELLO FRIEND»", box);
         type(box.substring(0, box.length() - 1)); wait(50); assertEquals("backspace brings the words back", "hello friend", box); wait(1500); assertEquals("and leaves them", "hello friend", box); assertEquals("«HELLO FRIEND»", s.bubbleText());
         s.tapBubble(); wait(50); assertEquals("«HELLO FRIEND»", box); type(""); assertNull("sent", s.bubbleText()); type("next"); wait(1000); assertEquals("«NEXT»", box);
+        node.setText(""); AccessibilityEvent e = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED); e.setPackageName("com.discord"); s.onAccessibilityEvent(e); assertEquals("an app that empties the box itself", "", s.msg.source); assertNull(s.bubbleText());
+        type("two"); wait(1000); assertEquals("«TWO»", box); assertEquals("two", s.msg.source); assertFalse(s.msg.mixed);
     }
     // ---- updates ----
     java.security.KeyPair key(int n) throws Exception { java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("RSA"); g.initialize(2048); return g.generateKeyPair(); }

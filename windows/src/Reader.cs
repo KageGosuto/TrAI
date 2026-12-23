@@ -35,7 +35,7 @@ namespace TrAI
         static readonly HashSet<string> Items = new HashSet<string> { "ListItem", "DataItem", "TreeItem" };
 
         /// <summary>The text on show in a conversation, in reading order. Takes the area already loaded in full.</summary>
-        public static List<Piece> Read(INode area) { var all = new List<Piece>(); int n = 0; Walk(area, "", false, area.Box, all, ref n, 0); return all; }
+        public static List<Piece> Read(INode area, Rectangle view) { var all = new List<Piece>(); int n = 0; Walk(area, "", false, view, all, ref n, 0); return all; }
         static bool Mention(string s) { return s != null && s.Length > 1 && (s[0] == '@' || s[0] == '#'); }      // Discord makes these buttons
         static void Walk(INode e, string group, bool exact, Rectangle view, List<Piece> all, ref int n, int deep)
         {
